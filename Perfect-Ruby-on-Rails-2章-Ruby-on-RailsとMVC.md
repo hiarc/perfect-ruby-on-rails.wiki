@@ -209,23 +209,71 @@ AcriveRecord::Relationは、QueryInterfaceのメソッド呼び出しを通し�
 
 よく利用する検索条件に名前をつけてひとまとめにできる。  
 
-これにより、
-
-- 繰り返し利用するクエリの再利用性が上がる
-- クエリに名前をつけることで可読性を上げる
-
-例：高価な本だけを取得するためのcostlyというScope
-
 **app/model/book.rb**
 
 ```rb
 class Book < ApplicationRecord
+  # 高価な本だけを取得する
   scope :costly, -> {where("price > ?", 3000)}
-end```
+  # タイトルをLIKE検索する
+  scope :written_about, ->(theme) {where("name like ?", "%#{theme}%")}
+end
+```
 
 rails consoleコマンド
 ```rb
 irb(main):002> Book.costly
   Book Load (0.3ms)  SELECT "books".* FROM "books" WHERE (price > 3000)
 => 略
+```
+
+これにより、
+- 繰り返し利用するクエリの再利用性が上がる
+- クエリに名前をつけることで可読性を上げる
+
+Scopeをメソッドチェーンで呼び出すこともできる。
+
+```rb
+irb(main):002> Book.costly.written_about('ruby')
+  Book Load (0.3ms)  SELECT "books".* FROM "books" WHERE (price > 10000) AND (name like '%ruby%')
+=> 略
+```
+
+#### scopeのはまりポイント：条件にnilになる値を入れない
+
+```rb
+class Book < ApplicationRecord
+  # scopeの中にQueryInterfaceを記載
+  scope :costly, ->(price) {where('price = ?', price)}
+  # scopeの中にfind_byを記載。find_byの結果がnilになり、検索条件なし＝全取得になる例
+  scope :costly_nilable, ->(price) {find_by(price: price)}
+end
+```
+
+```rb
+# where条件不一致のため0件
+irb(main):001> Book.costly(10)
+  Book Load (0.2ms)  SELECT "books".* FROM "books" WHERE (price = 10)
+=> []
+
+# find_by条件不一致=nilになり、scopeの検索条件なし＝全取得になる
+irb(main):002> Book.costly_nilable(10)
+  Book Load (0.2ms)  SELECT "books".* FROM "books" WHERE "books"."price" = ? LIMIT ?  [["price", 10], ["LIMIT", 1]]
+  Book Load (0.2ms)  SELECT "books".* FROM "books"
+=> 
+[#<Book:0x0000000107618688
+  id: 1,
+  name: "Book 1",
+  published_on: Wed, 02 Aug 2023,
+  price: 1000,
+  created_at: Sat, 02 Sep 2023 05:27:31.956591000 UTC +00:00,
+  updated_at: Sat, 02 Sep 2023 05:27:31.956591000 UTC +00:00>,
+ #<Book:0x0000000104a71408
+  id: 2,
+  name: "Book 2",
+  published_on: Sun, 02 Jul 2023,
+  price: 2000,
+  created_at: Sat, 02 Sep 2023 05:27:31.970860000 UTC +00:00,
+  updated_at: Sat, 02 Sep 2023 05:27:31.970860000 UTC +00:00>,
+  略
 ```
