@@ -176,11 +176,50 @@ irb(main):023> Book.where("price > ?", 10000)
 => []
 ```
 
-#### AcriveRecord::RelationとSQLの対応
+#### QueryInterfaceとSQLの対応
 
 |AcriveRecordのメソッド|SQL|説明|
 |----|----|----|
-|select|SELECT句||
-||||
-||||
-||||
+|select|SELECT句|引数なしだと seect * と同等|
+|where|WHERE句||
+|limit|LIMIT句|件数を指定|
+|offset|OFFSET句/LIMIT句|上から数えた場合のオフセット。ページングなどで使う|
+|order|ORDER BY句|降順を指定する場合は {モデル}.order("{列名} desc")|
+|group|GROUP BY句||
+|joins|INNER JOIN句||
+|left_outer_join|LEFT OUTER JOIN句||
+|includes|-|関連先のモデルを、参照元の情報を元にして先読み取得する|
+|not|WHERE句|WHEREの否定条件|
+
+#### QueryInterfaceを使ったSQLの発行
+
+AcriveRecord::Relationは、QueryInterfaceのメソッド呼び出しを通してActiveRecord::RelationがどのようなSQLを発行するか、という情報だけをもつ。実際にSQLの実行結果が必要になるまでDBアクセスは発生しない。
+
+- ActiveRecordのQueryInterfaceが呼ばれるとAcriveRecord::Relationインスタンスが生成される
+- QUeryInterfaceのメソッドチェーンによって、どんなSQLを発行するかがAcriveRecord::Relationインスタンスに溜まる
+- データが必要になったらSQLを発行し、データを取得する
+
+複雑な条件を指定したい時に可読性を高く保てること、必要以上にクエリが実行されてしまうことを防ぐためにあるが、to_aメソッドを使えば即時に実行できる。
+
+#### AcriveRecord::Relationの結果
+
+配列と同様のアクセスのためのインターフェースを持つ。SQLの実行結果のデータを普通の配列と同じような感覚で扱うことができる。
+
+#### モデルにscopeを定義する
+
+よく利用する検索条件に名前をつけてひとまとめにできる。  
+例：高価な本だけを取得するためのcostlyというScope
+
+**app/model/book.rb**
+
+```rb
+class Book < ApplicationRecord
+  scope :costly, -> {where("price > ?", 3000)}
+end```
+
+rails consoleコマンド
+```rb
+irb(main):002> Book.costly
+  Book Load (0.3ms)  SELECT "books".* FROM "books" WHERE (price > 3000)
+=> 略
+```
