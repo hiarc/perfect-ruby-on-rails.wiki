@@ -113,33 +113,74 @@ irb(main):006*   )
 irb(main):007> end
 ```
 
-#### データの参照
-id: 1のBookを参照する。
+#### データの参照: find(id)
+
+`id: 1`のBookを参照する。  
+存在しない場合は`ActiveRecord::RecordNotFound`が発生する。
 
 ```rb
 irb(main):008> Book.find(1)
   Book Load (0.4ms)  SELECT "books".* FROM "books" WHERE "books"."id" = ? LIMIT ?  [["id", 1], ["LIMIT", 1]]
-=> 
-#<Book:0x000000010ba65160
- id: 1,
- name: "Book 1",
- published_on: Wed, 02 Aug 2023,
- price: 1000,
- created_at: Sat, 02 Sep 2023 05:27:31.956591000 UTC +00:00,
- updated_at: Sat, 02 Sep 2023 05:27:31.956591000 UTC +00:00>
+=> 略
 ```
 
-name: `Book 3`を参照する。
+#### データの参照: find_by(key: value)
+
+name: `Book 3`を参照する。  
+存在しない場合は`nil`が返る。
 
 ```rb
 irb(main):009> Book.find_by(name: "Book 3")
   Book Load (0.3ms)  SELECT "books".* FROM "books" WHERE "books"."name" = ? LIMIT ?  [["name", "Book 3"], ["LIMIT", 1]]
-=> 
-#<Book:0x000000010ba6c1e0
- id: 3,
- name: "Book 3",
- published_on: Fri, 02 Jun 2023,
- price: 3000,
- created_at: Sat, 02 Sep 2023 05:27:31.979383000 UTC +00:00,
- updated_at: Sat, 02 Sep 2023 05:27:31.979383000 UTC +00:00>
+=> 略
 ```
+
+＃＃＃＃ データの参照： where(criteria, value)
+
+条件を与えて複数件取得する。
+
+```rb
+irb(main):014> Book.where("price > ?", 3000)
+  Book Load (0.3ms)  SELECT "books".* FROM "books" WHERE (price > 3000)
+=> 
+[#<Book:0x000000010b7aba50
+  id: 4,
+  name: "Book 4",
+  published_on: Tue, 02 May 2023,
+  price: 4000,
+  created_at: Sat, 02 Sep 2023 05:27:31.986142000 UTC +00:00,
+  updated_at: Sat, 02 Sep 2023 05:27:31.986142000 UTC +00:00>,
+ #<Book:0x000000010b7ab910
+  id: 5,
+  name: "Book 5",
+  published_on: Sun, 02 Apr 2023,
+  price: 5000,
+  created_at: Sat, 02 Sep 2023 05:27:31.990736000 UTC +00:00,
+  updated_at: Sat, 02 Sep 2023 05:27:31.990736000 UTC +00:00>]
+```
+
+この戻り値は`AcriveRecord::Relation`クラスのインスタンスで、検索結果を保持した配列風のオブジェクト。  
+さらにwhereやorder, limitなどのメソッドを重ねることができる。
+
+```rb
+Book.where("price > ?", 3000).limit(2).order(:published_on)
+  Book Load (0.3ms)  SELECT "books".* FROM "books" WHERE (price > 3000) ORDER BY "books"."published_on" ASC LIMIT ?  [["LIMIT", 2]]
+=> 略
+```
+
+与えた条件に対してデータが存在しない場合は空のAcriveRecord::Relationインスタンスが返る。
+
+```rb
+irb(main):023> Book.where("price > ?", 10000)
+  Book Load (0.4ms)  SELECT "books".* FROM "books" WHERE (price > 10000)
+=> []
+```
+
+#### AcriveRecord::RelationとSQLの対応
+
+|AcriveRecordのメソッド|SQL|説明|
+|----|----|----|
+|select|SELECT句||
+||||
+||||
+||||
