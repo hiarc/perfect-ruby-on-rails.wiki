@@ -20,7 +20,7 @@
 
 作業用プロジェクトをrailsコマンドで生成しておく。
 
-```
+```rb
 % rails new book_admin --skip-action-mailer --skip-action-mailbox --skip-action-text --skip-action-storage --skip-action-cable
 ```
 
@@ -28,7 +28,7 @@
 
 書籍モデルとその属性を定義するために、プロジェクトのルートフォルダでrails generateコマンドを実行する。
 
-```shell
+```rb
 {project_root} % rails g model Book name:string published_on:date price:integer
 ```
 
@@ -50,7 +50,7 @@ end
 ```
 
 DBへ反映させる。
-```shell
+```rb
 {project_root} % rails db:create
 {project_root} % rails db:migrate
 ```
@@ -65,7 +65,7 @@ end
 
 実装は空っぽに見えるが、コンソールで操作するとフィールドの定義が確認できる。
 
-```shell
+```rb
 {project_root} % rails console
 
 # コンストラクタを参照する
@@ -90,8 +90,39 @@ Active Recordによるモデルは以下２つの特徴をもつ
 データベース操作（CRUD）と、AcriveRecordのメソッドの対応関係。
 
 |動詞|ActiveRecordの対応メソッド|
+|----|----|
 |Create|Book.create, Book#save|
 |Read|Book.find, Bool.all|
 |Update|Book#save, Book#update_attributes|
 |Delete|Book#delete, Book#destroy|
 
+### モデルを扱う
+
+前提となるデータをコンソールから登録する。
+
+```rb
+{project_root} % rails console
+
+Loading development environment (Rails 7.0.7.2)
+irb(main):001* (1..5).each do |i|
+irb(main):002*   Book.create(
+irb(main):003*     name: "Book #{i}",
+irb(main):004*     published_on: Time.parse("20230902").ago(i.months),
+irb(main):005*     price: (i * 1000),
+irb(main):006*   )
+irb(main):007> end
+```
+
+データの参照
+```rb
+irb(main):008> Book.find(1)
+  Book Load (0.4ms)  SELECT "books".* FROM "books" WHERE "books"."id" = ? LIMIT ?  [["id", 1], ["LIMIT", 1]]
+=> 
+#<Book:0x000000010ba65160
+ id: 1,
+ name: "Book 1",
+ published_on: Wed, 02 Aug 2023,
+ price: 1000,
+ created_at: Sat, 02 Sep 2023 05:27:31.956591000 UTC +00:00,
+ updated_at: Sat, 02 Sep 2023 05:27:31.956591000 UTC +00:00>
+```
