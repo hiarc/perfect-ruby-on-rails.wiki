@@ -113,7 +113,9 @@ irb(main):006*   )
 irb(main):007> end
 ```
 
-データの参照
+#### データの参照
+id: 1のBookを参照する。
+
 ```rb
 irb(main):008> Book.find(1)
   Book Load (0.4ms)  SELECT "books".* FROM "books" WHERE "books"."id" = ? LIMIT ?  [["id", 1], ["LIMIT", 1]]
@@ -125,4 +127,19 @@ irb(main):008> Book.find(1)
  price: 1000,
  created_at: Sat, 02 Sep 2023 05:27:31.956591000 UTC +00:00,
  updated_at: Sat, 02 Sep 2023 05:27:31.956591000 UTC +00:00>
+```
+
+name: `Book 3`を参照する。
+
+```rb
+irb(main):009> Book.find_by(name: "Book 3")
+  Book Load (0.3ms)  SELECT "books".* FROM "books" WHERE "books"."name" = ? LIMIT ?  [["name", "Book 3"], ["LIMIT", 1]]
+=> 
+#<Book:0x000000010ba6c1e0
+ id: 3,
+ name: "Book 3",
+ published_on: Fri, 02 Jun 2023,
+ price: 3000,
+ created_at: Sat, 02 Sep 2023 05:27:31.979383000 UTC +00:00,
+ updated_at: Sat, 02 Sep 2023 05:27:31.979383000 UTC +00:00>
 ```
