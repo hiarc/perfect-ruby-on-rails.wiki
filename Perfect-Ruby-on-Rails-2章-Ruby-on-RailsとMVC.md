@@ -28,7 +28,7 @@
 % rails new book_admin --skip-action-mailer --skip-action-mailbox --skip-action-text --skip-action-storage --skip-action-cable
 ```
 
-### ActiveRecordでモデルを実装する
+## ActiveRecordでモデルを実装する
 
 書籍モデルとその属性を定義するために、プロジェクトのルートフォルダでrails generateコマンドを実行する。
 
@@ -83,15 +83,13 @@ irb(main):002> Book
 
 Active Recordによるモデルは以下２つの特徴をもつ
 1. データベースと接続し、データベースのレコードとActiveModelオブジェクトを紐付ける
-  - モデルに何も実装しなくても、テーブルの列情報を取得し、モデルのフィールドに自動反映する
-  - SQLの構築を抽象化する機能や、コネクションプールなど接続情報を隠蔽する機能
+    - モデルに何も実装しなくても、テーブルの列情報を取得し、モデルのフィールドに自動反映する
+    - SQLの構築を抽象化する機能や、コネクションプールなど接続情報を隠蔽する機能
 2. ビジネスロジックの実装的な振る舞い
-  - バリデーションやレコード保存時のコールバックなど
-  - ActiveRecordの内部で利用しているActiveModelというモジュールが担っている
+    - バリデーションやレコード保存時のコールバックなど
+    - ActiveRecordの内部で利用しているActiveModelというモジュールが担っている
 
-### ActiveModelとCRUD
-
-データベース操作（CRUD）と、AcriveRecordのメソッドの対応関係。
+### データベース操作（CRUD）とActiveModelメソッドの対応関係
 
 |動詞|ActiveRecordの対応メソッド|
 |----|----|
@@ -100,7 +98,7 @@ Active Recordによるモデルは以下２つの特徴をもつ
 |Update|Book#save, Book#update_attributes|
 |Delete|Book#delete, Book#destroy|
 
-### モデルを扱う
+### データの登録：create()
 
 前提となるデータをコンソールから登録する。
 
@@ -139,7 +137,7 @@ irb(main):009> Book.find_by(name: "Book 3")
 => 略
 ```
 
-＃＃＃＃ データの参照： where(criteria, value)
+#### データの参照： where(criteria, value)
 
 条件を与えて複数件取得する。
 
@@ -197,13 +195,18 @@ irb(main):023> Book.where("price > ?", 10000)
 
 #### QueryInterfaceを使ったSQLの発行
 
-AcriveRecord::Relationは、QueryInterfaceのメソッド呼び出しを通してActiveRecord::RelationがどのようなSQLを発行するか、という情報だけをもつ。実際にSQLの実行結果が必要になるまでDBアクセスは発生しない。
+AcriveRecord::Relationは、QueryInterfaceのメソッド呼び出しを通してActiveRecord::RelationがどのようなSQLを発行するか、という情報だけをもつ。  
+実際にSQLの実行結果が必要になるまでDBアクセスは発生しない。
 
 - ActiveRecordのQueryInterfaceが呼ばれるとAcriveRecord::Relationインスタンスが生成される
 - QUeryInterfaceのメソッドチェーンによって、どんなSQLを発行するかがAcriveRecord::Relationインスタンスに溜まる
 - データが必要になったらSQLを発行し、データを取得する
 
-複雑な条件を指定したい時に可読性を高く保てること、必要以上にクエリが実行されてしまうことを防ぐためにあるが、to_aメソッドを使えば即時に実行できる。
+これにより以下のメリットがある
+- 複雑な条件を指定したい時に可読性を高く保てる
+- 必要以上にクエリが実行されてしまうことを防ぐためにある
+
+to_aメソッドを使えば即時に実行できる。
 
 #### AcriveRecord::Relationの結果
 
