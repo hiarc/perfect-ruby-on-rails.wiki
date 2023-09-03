@@ -297,7 +297,7 @@ default_scope -> {order("puhlished_on desc")}
 そのモデルの全ての操作に影響を与えるため、意図しない挙動をすることがある。  
 `Book.unscoped.where(...)`のようにdefault scopeを使わないこともできるが、暗黙的になってしまうため利用には注意が必要。
 
-### リレーション
+## リレーション
 
 出版社モデルと著者モデルをBookモデルに関連付けする。  
 モデルの作成をする。
@@ -308,7 +308,7 @@ default_scope -> {order("puhlished_on desc")}
 % rails db:migrate
 ```
 
-#### リレーションの作成
+### リレーションの作成
 
 モデル同士にリレーションを張るために、マイグレーションファイルを作成する。
 
@@ -343,4 +343,48 @@ end
 # データを削除してからマイグレーションファイルを適用する
 % rails db:reset
 % rails db:migrate
+```
+
+外部キーを張るマイグレーションファイルを実行するだけで、必要な列・制約・INDEXが追加されている。
+
+```shell
+sqlite> .schema books
+CREATE TABLE IF NOT EXISTS "books" (
+  "id" integer NOT NULL PRIMARY KEY,
+  "name" varchar DEFAULT NULL,
+  "published_on" date DEFAULT NULL,
+  "price" integer DEFAULT NULL,
+  "created_at" datetime(6) NOT NULL,
+  "updated_at" datetime(6) NOT NULL,
+  # 追加された列と制約
+  "publisher_id" integer NOT NULL,
+  CONSTRAINT "fk_rails_d7ae2b039e" FOREIGN KEY ("publisher_id") REFERENCES "publishers" ("id")
+);
+# 追加されたインデックス
+CREATE INDEX "index_books_on_publisher_id" ON "books" ("publisher_id");
+```
+
+ソース上ではPublisher:Bookを1:Nにするために、**has_many**と**belongs_to**クラスメソッドを利用する。
+
+**app/model/publisher.rb**
+```rb
+class Publisher < ApplicationRecord
+  # Publisher:Bookを1:Nにする。Booksから外部参照される
+  has_many :books
+end
+```
+
+**app/model/book.rb**
+```rb
+class Book < ApplicationRecord
+  # scopeの中にQueryInterfaceを記載
+  scope :costly, ->(price) {where('price = ?', price)}
+  # scopeの中にfind_byを記載。find_byの結果がnilになり、検索条件なし＝全取得になる例
+  scope :costly_nilable, ->(price) {find_by(price: price)}
+  # タイトルをLIKE検索する
+  scope :written_about, ->(theme) {where("name like ?", "%#{theme}%")}
+
+  # Publisher:Bookを1:他にする。Publisherに外部参照する
+  belongs_to :publisher
+end
 ```
