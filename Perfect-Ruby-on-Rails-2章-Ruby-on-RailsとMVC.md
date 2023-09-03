@@ -395,7 +395,8 @@ class Book < ApplicationRecord
 end
 ```
 
-実際にレコードの操作をする。
+1:Nのレコードを足す。
+
 ```rb
 % rails c
 
@@ -477,7 +478,7 @@ class Author < ApplicationRecord
 end
 ```
 
-実際にレコードを登録する。
+N：Nのレコードを足す。
 ```rb
 % rails c
 
@@ -487,17 +488,22 @@ irb(main):003> dhh = Author.create(name: "David Heinemeier Hansson", penname: "D
 
 # 著者(松本)に書籍ID:1を関連付ける
 irb(main):004> mats.books << Book.find(1)
+  # 中間テーブルbook_authorsに書籍ID:1、著者ID:1が登録される
   BookAuthor Create (0.7ms)  INSERT INTO "book_authors" ("book_id", "author_id", "created_at", "updated_at") VALUES (?, ?, ?, ?)  [["book_id", 1], ["author_id", 1], ["created_at", "2023-09-03 05:52:10.913004"], ["updated_at", "2023-09-03 05:52:10.913004"]]
 
 # 著者(松本)に書籍ID:2を関連付ける
 irb(main):005> mats.books << Book.find(2)
+  # 中間テーブルbook_authorsに書籍ID:2、著者ID:1が登録される
   BookAuthor Create (0.8ms)  INSERT INTO "book_authors" ("book_id", "author_id", "created_at", "updated_at") VALUES (?, ?, ?, ?)  [["book_id", 2], ["author_id", 1], ["created_at", "2023-09-03 05:52:36.257550"], ["updated_at", "2023-09-03 05:52:36.257550"]]
 # 著者の書籍情報をオブジェクト参照せずにDBデータを引き直す
 irb(main):007> mats.reload.books.count
+
 # 書籍ID:1を変数に保持
 irb(main):008> book1 = Book.find(1)
 # 著者(DHH)に書籍ID:1を関連付ける
 irb(main):009> book1.authors << dhh
+# (中間テーブルbook_authorsに書籍ID:1、著者ID:2が登録される)
+
 # DBから情報を引き直して、書籍ID:1の著者を参照する
 irb(main):010> book1.reload.authors.pluck(:name)
 => ["松本", "David Heinemeier Hansson"]
