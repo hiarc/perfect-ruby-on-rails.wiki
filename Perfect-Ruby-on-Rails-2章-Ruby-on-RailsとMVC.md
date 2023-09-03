@@ -587,13 +587,135 @@ irb(main):009> book.errors.full_messages
 
 #### さまざまなバリデーションヘルパー
 
+Rails組み込みのバリデーション。  
+https://railsguides.jp/active_record_validations.html
+
 |バリデーション|内容|
 |----|----|
 |validates_associated|関連先のレコードがvalidである|
-|||
-|||
-|||
-|||
-|||
-|||
-|||
+|confirmation|確認フィールドと内容が一致すること。emalなど|
+|exclusion|特定の値が含まれていないこと|
+|format|特定のフォーマットを満たすこと|
+|inclusion|特定の値が含まれていること|
+|length|最長、最短など特定の長さを満たす|
+|numericality|数値であること。オプションで、ゼロ以上であること、偶数・奇数かなどを満たすこと|
+|presence|値が空ではない（空文字・nil・空白のみ）こと|
+|absence|値が空である（空文字・nil・空白のみ）こと|
+|uniqueness|値が一意であること。scopeオプションで一意性の範囲を指定できる。|
+
+#### カスタムバリデーション
+
+validateブロックを使う方法が簡単。
+
+**app/model/book.rb**
+```rb
+class Book < ApplicationRecord
+  略
+
+  #（バリデーション）カスタムバリデーション。名前にexericseを含むと特定のメッセージを持ったエラーを追加する。
+  validate do |book|
+    if book.name.include?("exercise")
+      book.errors[:name] << "I don't like exercise."
+    end
+  end
+end
+```
+
+## コールバックによる制御
+
+特定の処理に引っ掛けて別の処理を呼ぶことをコールバックと呼ぶ。  
+ActiveRecordでは、レコード作成から保存までの間のさまざまな箇所で任意の処理を差し込める。  
+
+これにより以下のメリットがある。
+- 前処理・後処理などを宣言的に書ける
+- 保存後に必ず行う処理がある時に、実装漏れを防ぐことができる
+
+### 基本的な使い方
+
+例1：書籍の名前を保存する前に以下の処理をする。
+
+> 名前に`Cat`が含まれていたら`lovely Cat`に置き換える
+
+**app/model/book.rb**
+```rb
+class Book < ApplicationRecord
+  略
+
+  #（コールバック）バリデーション前に自動実行するコールバック。Catをlovely Catに置き換える。
+  before_validation :make_cat_lovely
+
+  def make_cat_lovely
+    self.name = self.name.gsub(/Cat/) do |matched|
+      "lovely #{matched}"
+    end
+  end
+end
+```
+
+例2：書籍を削除した時にログ出力する
+
+**app/model/book.rb**
+```rb
+class Book < ApplicationRecord
+  略
+
+  #（コールバック）モデル削除時に書籍の情報を出力する
+  after_destroy do
+    Rails.logger.info "Book is deleted: #{self.attributes}"
+  end
+end
+```
+
+### コールバックポイント
+
+`タイミング`+`処理`で表されるコールバックポイントが用意されている。
+
+タイミング
+- before_
+- around_
+- after_
+
+処理
+- validation
+- save
+- create
+- update
+- destory
+
+その他
+- after_initialize: ActiveRecord(::Base)を継承したモデルがインスタンス化したタイミング
+- after_find: find系のメソッド（first, last, find, find_by）によってインスタンス化したタイミング
+
+#### コールバックを起動する条件
+
+オプションを渡してコールバックを起動する条件を定義することもできる。
+
+**app/model/book.rb**
+```rb
+class Book < ApplicationRecord
+  略
+
+  #（コールバック）高価な書籍が削除されたら確認を促す。
+  after_destory :if => :high_price? do
+    Rails.logger.warn "高価な書籍が削除された。確認してください。: #{self.attributes}"
+  end
+  
+  def high_price?
+    price >= 500
+  end
+end
+```
+
+#### コールバックが実行されない操作
+
+特に`delete`や`update_xxxx`ではコールバックを起こさないことに気をつけること。
+
+- decrement(_counter)
+- delete(_all)
+- increment(_counter)
+- toggle
+- touch
+- update_column(s)
+- update_all
+- update_counter
+
