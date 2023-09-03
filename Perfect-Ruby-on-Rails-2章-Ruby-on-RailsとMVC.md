@@ -299,7 +299,48 @@ default_scope -> {order("puhlished_on desc")}
 
 ### リレーション
 
-出版社モデルと著者モデルをBookモデルに関連付けする。
+出版社モデルと著者モデルをBookモデルに関連付けする。  
+モデルの作成をする。
+
+```rb
+% rails g model Publisher name:string address:text
+% rails g model Author name:string penname:string        
+% rails db:migrate
+```
 
 #### リレーションの作成
 
+モデル同士にリレーションを張るために、マイグレーションファイルを作成する。
+
+```rb
+% rails generate migration AddPublisherIdToBooks publisher:references
+```
+
+**db/migrate/{日時}_add_publisher_id_to_books.rb**
+```rb
+class AddPublisherIdToBooks < ActiveRecord::Migration[7.0]
+  def change
+    add_reference :books, :publisher, null: false, foreign_key: true
+  end
+end
+```
+
+booksに対する外部キー参照とnot null制約がついている。
+
+SQLite3で動作するように、カラムの追加とnot null制約を別々にする。
+
+**db/migrate/{日時}_add_publisher_id_to_books.rb**
+```rb
+class AddPublisherIdToBooks < ActiveRecord::Migration[7.0]
+  def change
+    add_reference :books, :publisher, foreign_key: true
+    change_column :books, :publisher_id, :integer, null: false
+  end
+end
+```
+
+```rb
+# データを削除してからマイグレーションファイルを適用する
+% rails db:reset
+% rails db:migrate
+```
