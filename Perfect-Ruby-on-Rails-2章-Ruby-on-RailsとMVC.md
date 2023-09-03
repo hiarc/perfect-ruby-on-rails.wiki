@@ -401,14 +401,11 @@ end
 % rails c
 
 # 出版社レコードの登録
-irb(main):001> publisher = Publisher.create(name: "Gihyo inc.", address: "Ichiga
-ya",)
+irb(main):001> publisher = Publisher.create(name: "Gihyo inc.", address: "Ichigaya",)
 # 書籍1の登録
-irb(main):004> publisher.books << Book.create(name: "Book 1", published_on: Time
-.current, price: 1000)
+irb(main):004> publisher.books << Book.create(name: "Book 1", published_on: Time.current, price: 1000)
 # 書籍2の登録
-irb(main):005> publisher.books << Book.create(name: "Book 2", published_on: Time
-.current, price: 2000)
+irb(main):005> publisher.books << Book.create(name: "Book 2", published_on: Time.current, price: 2000)
 # 全参照
 irb(main):006> publisher.books.to_a
 => 
@@ -508,3 +505,75 @@ irb(main):009> book1.authors << dhh
 irb(main):010> book1.reload.authors.pluck(:name)
 => ["松本", "David Heinemeier Hansson"]
 ```
+
+### モデルのデータ更新
+
+createメソッドは値の設定やDB保存を一括処理する。
+```rb
+% rails console
+
+irb(main):001* Book.create(
+irb(main):002*   name: "RailsBook",
+irb(main):003*   published_on: Time.parse("20230903").ago(2.months),
+irb(main):005*   price: 4000,
+irb(main):006*   publisher: Publisher.find(1),
+irb(main):007> )
+```
+
+1行ずつ書くこともできる。
+```rb
+% rails console
+
+irb(main):001> book = Book.new
+irb(main):002> book.name = 'JavascriptBook'
+irb(main):005> book.published_on = Time.current()
+irb(main):006> book.price = 1500
+irb(main):009> book.publisher = Publisher.find(1)
+irb(main):010> book.save
+```
+
+既存のデータを更新する時は、find()でデータを取得し、フィールドに代入してsaveを呼ぶ。  
+既存のデータの削除はレコードに対してdelete, destroyを呼ぶ。
+
+#### モデルのバリデーション
+
+バリデーションヘルパーという仕組みでルールをモデルに持たせる。
+
+**app/model/book.rb**
+```rb
+class Book < ApplicationRecord
+  略
+
+  #（バリデーション）名前は必ず存在する
+  validates :name, presence: true
+  #（バリデーション）名前は最大25文字
+  validates :name, length: { maximun: 25 }
+  #（バリデーション）価格は0円以上
+  validates :price, numericality: { greater_than_or_equal_to: 0 }
+end
+```
+
+バリデーション違反のデータを登録するとfalseが返る。
+
+```rb
+% rails c
+
+irb(main):001> book = Book.new
+irb(main):003> book.price = 1000
+irb(main):004> book.name = 'a' * 30
+irb(main):006> book.publisher = Publisher.find(1)
+irb(main):007> book.save
+=> false
+```
+
+バリデーション違反になった原因がmodel.errorsに保持されている。  
+model.errors.full_messagesで読みやすい形で表示できる。
+
+```rb
+# (続き)
+irb(main):008> book.errors
+=> #<ActiveModel::Errors [#<ActiveModel::Error attribute=name, type=too_long, options={:count=>25}>]>
+irb(main):009> book.errors.full_messages
+=> ["Name is too long (maximum is 25 characters)"]
+```
+
