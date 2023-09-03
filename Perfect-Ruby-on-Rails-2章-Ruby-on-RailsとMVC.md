@@ -364,7 +364,13 @@ CREATE TABLE IF NOT EXISTS "books" (
 CREATE INDEX "index_books_on_publisher_id" ON "books" ("publisher_id");
 ```
 
-ソース上ではPublisher:Bookを1:Nにするために、**has_many**と**belongs_to**クラスメソッドを利用する。
+ソース上ではPublisher:Bookを1:Nにするために、**has_many**と**belongs_to**クラスメソッドを利用する。  
+
+|関係|クラスメソッド|例|
+|----|----|----|
+|1⇨N|has_many|出版社から見た書籍|
+|N⇨1|belongs_to|書籍から見た出版社|
+|1⇨1|has_one|個人から見たマイナンバー|
 
 **app/model/publisher.rb**
 ```rb
@@ -387,4 +393,112 @@ class Book < ApplicationRecord
   # Publisher:Bookを1:他にする。Publisherに外部参照する
   belongs_to :publisher
 end
+```
+
+実際にレコードの操作をする。
+```rb
+% rails c
+
+# 出版社レコードの登録
+irb(main):001> publisher = Publisher.create(name: "Gihyo inc.", address: "Ichiga
+ya",)
+# 書籍1の登録
+irb(main):004> publisher.books << Book.create(name: "Book 1", published_on: Time
+.current, price: 1000)
+# 書籍2の登録
+irb(main):005> publisher.books << Book.create(name: "Book 2", published_on: Time
+.current, price: 2000)
+# 全参照
+irb(main):006> publisher.books.to_a
+=> 
+[#<Book:0x000000010b61d990
+  id: 1,
+  name: "Book 1",
+  published_on: Sun, 03 Sep 2023,
+  price: 1000,
+  created_at: Sun, 03 Sep 2023 05:13:06.538340000 UTC +00:00,
+  updated_at: Sun, 03 Sep 2023 05:13:06.538340000 UTC +00:00,
+  publisher_id: 1>,
+ #<Book:0x000000010b8ba518
+  id: 2,
+  name: "Book 2",
+  published_on: Sun, 03 Sep 2023,
+  price: 2000,
+  created_at: Sun, 03 Sep 2023 05:13:24.940248000 UTC +00:00,
+  updated_at: Sun, 03 Sep 2023 05:13:24.940248000 UTC +00:00,
+  publisher_id: 1>]
+# IDで参照
+irb(main):007> publisher.books.find(1)
+  Book Load (0.7ms)  SELECT "books".* FROM "books" WHERE "books"."publisher_id" = ? AND "books"."id" = ? LIMIT ?  [["publisher_id", 1], ["id", 1], ["LIMIT", 1]]
+=> 
+#<Book:0x000000010b9d0f10
+ id: 1,
+ name: "Book 1",
+ published_on: Sun, 03 Sep 2023,
+ price: 1000,
+ created_at: Sun, 03 Sep 2023 05:13:06.538340000 UTC +00:00,
+ updated_at: Sun, 03 Sep 2023 05:13:06.538340000 UTC +00:00,
+ publisher_id: 1>
+```
+
+### 多対多のリレーション
+
+書籍：著者の例。共著となることがあるため。
+
+モデルの作成
+```
+# book, authorに対して外部参照を持つ中間モデルを生成するマイグレーションファイルを生成
+% rails g model BookAuthor book:references author:references
+# マイグレーションを適用
+% rails db:migrate
+```
+
+ソース側に多対多の関係付けをする。
+
+**app/model/book.rb**
+```rb
+class Book < ApplicationRecord
+  略
+
+  # (多:多) BookAuthorを中間モデルにする
+  has_many :book_authors
+  # (多:多) 中間モデルを使って、Book:AuthorをN：Nにする。
+  has_many :authors, through: :book_authors
+end
+```
+
+**app/model/author.rb**
+```rb
+class Author < ApplicationRecord
+  # (多:多) BookAuthorを中間モデルにする
+  has_many :book_authors
+  # (多:多) 中間モデルを使って、Book:AuthorをN：Nにする。
+  has_many :books, through: :book_authors
+end
+```
+
+実際にレコードを登録する。
+```rb
+% rails c
+
+# 著者の登録
+irb(main):001> mats = Author.create(name: "松本", penname:"mats")
+irb(main):003> dhh = Author.create(name: "David Heinemeier Hansson", penname: "DHH")
+
+# 著者(松本)に書籍ID:1を関連付ける
+irb(main):004> mats.books << Book.find(1)
+  BookAuthor Create (0.7ms)  INSERT INTO "book_authors" ("book_id", "author_id", "created_at", "updated_at") VALUES (?, ?, ?, ?)  [["book_id", 1], ["author_id", 1], ["created_at", "2023-09-03 05:52:10.913004"], ["updated_at", "2023-09-03 05:52:10.913004"]]
+
+# 著者(松本)に書籍ID:2を関連付ける
+irb(main):005> mats.books << Book.find(2)
+  BookAuthor Create (0.8ms)  INSERT INTO "book_authors" ("book_id", "author_id", "created_at", "updated_at") VALUES (?, ?, ?, ?)  [["book_id", 2], ["author_id", 1], ["created_at", "2023-09-03 05:52:36.257550"], ["updated_at", "2023-09-03 05:52:36.257550"]]
+# 著者の書籍情報をオブジェクト参照せずにDBデータを引き直す
+irb(main):007> mats.reload.books.count
+# 書籍ID:1を変数に保持
+irb(main):008> book1 = Book.find(1)
+# 著者(DHH)に書籍ID:1を関連付ける
+irb(main):009> book1.authors << dhh
+# DBから情報を引き直して、書籍ID:1の著者を参照する
+irb(main):010> book1.reload.authors.pluck(:name)
+=> ["松本", "David Heinemeier Hansson"]
 ```
