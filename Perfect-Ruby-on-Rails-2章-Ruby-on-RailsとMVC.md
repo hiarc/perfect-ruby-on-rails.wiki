@@ -506,7 +506,7 @@ irb(main):010> book1.reload.authors.pluck(:name)
 => ["松本", "David Heinemeier Hansson"]
 ```
 
-### モデルのデータ更新
+## モデルのデータ更新
 
 createメソッドは値の設定やDB保存を一括処理する。
 ```rb
@@ -535,7 +535,7 @@ irb(main):010> book.save
 既存のデータを更新する時は、find()でデータを取得し、フィールドに代入してsaveを呼ぶ。  
 既存のデータの削除はレコードに対してdelete, destroyを呼ぶ。
 
-#### モデルのバリデーション
+### モデルのバリデーション
 
 バリデーションヘルパーという仕組みでルールをモデルに持たせる。
 
@@ -566,6 +566,8 @@ irb(main):007> book.save
 => false
 ```
 
+#### バリデーション違反時の挙動
+
 バリデーション違反になった原因がmodel.errorsに保持されている。  
 model.errors.full_messagesで読みやすい形で表示できる。
 
@@ -577,3 +579,21 @@ irb(main):009> book.errors.full_messages
 => ["Name is too long (maximum is 25 characters)"]
 ```
 
+通常のsaveの呼び出しではバリデーション違反をしても例外にならないが、`!`をつけると違反時に例外を起こすことができる。
+- `create`, `save`, `update`：違反時に例外にならない
+- `create!`, `save!`, `update!`：違反時に例外を発生させる
+
+例外をrescueしてから処理をする場合、そうでない場合で使い分けできる。
+
+#### さまざまなバリデーションヘルパー
+
+|バリデーション|内容|
+|----|----|
+|validates_associated|関連先のレコードがvalidである|
+|||
+|||
+|||
+|||
+|||
+|||
+|||
