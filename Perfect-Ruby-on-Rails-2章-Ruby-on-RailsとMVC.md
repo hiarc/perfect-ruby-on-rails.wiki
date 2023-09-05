@@ -719,3 +719,100 @@ end
 - update_all
 - update_counter
 
+## ActiveRecord::Enum
+
+準備として、書籍モデルに販売状況を表す属性sales_statusを追加する。
+
+```shell
+% rails g migration AddStatusToBooks sales_status:integer
+% rails db:migrate
+```
+
+BookモデルにEnumを定義する。
+
+```rb
+class Book < ApplicationRecord
+  # 販売状況を表す列挙型。
+  enum sales_status: {
+    reservation: 0, # 予約受付
+    now_on_sale: 1, # 販売中
+    end_of_print: 2, # 販売終了
+  }
+
+  略
+}
+```
+
+### Enumの値を設定する
+
+ActiveModelのインスタンスにEnumの値を設定する。  
+数値、文字列、Enumのシンボルいずれでも参照できる。  
+コード上ではわかりやすいシンボルで指定しつつ、ActiveRecordはDBの定義に合わせて保存できる。
+
+また、定義していない値を設定しようとすると、ArgumentErrorが発生する。  
+事前準備していない値を保存できないようになっている。
+
+```rb
+% rails c
+
+irb(main):001> book = Book.new
+irb(main):002> book.name = "enum test"
+# 数値でアクセス
+irb(main):003> book.sales_status = 0
+irb(main):004> book.sales_status
+=> "now_on_sale"
+# 文字列でアクセス
+irb(main):003> book.sales_status = "reservation"
+irb(main):004> book.sales_status
+=> "reservation"
+# シンボルでアクセス
+irb(main):003> book.sales_status = :end_of_print
+irb(main):004> book.sales_status
+=> "end_of_print"
+```
+
+### Enumの値を確認する
+
+```rb
+% rails c
+
+irb(main):001> book = Book.new
+# 設定の有無を確認する。設定があればtrueを返す。nilならfalse
+irb(main):002> book.sales_status?
+=> false
+irb(main):003> book.sales_status = 2
+# 属性にアクセスするとEnum文字列を返す
+irb(main):004> book.sales_status
+=> "end_of_print"
+# ?付きでその値かどうかを返す
+irb(main):005> book.reservation?
+=> false
+# !付きでその値に設定する
+irb(main):006> book.now_on_sale!
+irb(main):007> book.sales_status
+=> "now_on_sale"
+
+# DB保存前の値を確認する
+irb(main):008> book.sales_status_before_type_cast
+=> 1
+# Bookクラスのstaticメソッドにアクセスすると、全てのEnumを取得できる
+irb(main):009> Book.sales_statuses
+=> {"reservation"=>0, "now_on_sale"=>1, "end_of_print"=>2}
+```
+
+### Enumを使うと導入できるScope
+
+クラスメソッドとしてEnum名のScopeと、否定＋Enum名のScopeが追加される。
+特定の値を持つ/持たないモデルに絞り込みをすることができる。
+
+```rb
+# 販売中のモデルを抽出
+irb(main):010> Book.now_on_sale
+# 販売中以外のモデルを抽出
+irb(main):011> Book.not_now_on_sale
+```
+
+### enumerize
+
+ActiveRecord::Enumより以前からあり、より高機能なEnumを提供するgem。  
+https://github.com/brainspec/enumerize
