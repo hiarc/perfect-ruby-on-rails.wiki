@@ -959,3 +959,35 @@ class LoginController < ApplicationController
   skip_before_action :require_login, only: [:new, :create]
 end
 ```
+
+## ルーティングの拡張
+
+routes.rbにエンドポイントを個別に定義することもできるが、resources :publishersのように1行で定義できる。  
+scaffoldで生成するアクションと、resourcesで定義できるルーティングを基本的なアプリケーションの振る舞いと捉え、要件に応じて追加や削除を検討すると良い。
+
+config/routes.rb
+```rb
+Rails.application.routes.draw do
+  get "/books/:id" => "books#show"
+  delete "/books/:id" => "books#destroy"
+
+  # resources としてエンドポイントを一括追加する
+  resources :publishers
+end
+```
+
+rails routesで追加されたエンドポイントを確認できる。
+```
+% rails routes
+                           Prefix Verb   URI Pattern                                                                                       Controller#Action
+                                  GET    /books/:id(.:format)                                                                              books#show
+                                  DELETE /books/:id(.:format)                                                                              books#destroy
+                       publishers GET    /publishers(.:format)                                                                             publishers#index
+                                  POST   /publishers(.:format)                                                                             publishers#create
+                    new_publisher GET    /publishers/new(.:format)                                                                         publishers#new
+                   edit_publisher GET    /publishers/:id/edit(.:format)                                                                    publishers#edit
+                        publisher GET    /publishers/:id(.:format)                                                                         publishers#show
+                                  PATCH  /publishers/:id(.:format)                                                                         publishers#update
+                                  PUT    /publishers/:id(.:format)                                                                         publishers#update
+                                  DELETE /publishers/:id(.:format)                                                                         publishers#destroy
+```
