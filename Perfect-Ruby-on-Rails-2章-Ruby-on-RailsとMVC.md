@@ -960,7 +960,7 @@ class LoginController < ApplicationController
 end
 ```
 
-## ルーティングの拡張
+## ルーティング
 
 routes.rbにエンドポイントを個別に定義することもできるが、resources :publishersのように1行で定義できる。  
 scaffoldで生成するアクションと、resourcesで定義できるルーティングを基本的なアプリケーションの振る舞いと捉え、要件に応じて追加や削除を検討すると良い。
@@ -971,23 +971,240 @@ Rails.application.routes.draw do
   get "/books/:id" => "books#show"
   delete "/books/:id" => "books#destroy"
 
-  # resources としてエンドポイントを一括追加する
+  # publishersのエンドポイントを一括追加する
   resources :publishers
 end
 ```
 
 rails routesで追加されたエンドポイントを確認できる。
-```
+```shell
 % rails routes
-                           Prefix Verb   URI Pattern                                                                                       Controller#Action
-                                  GET    /books/:id(.:format)                                                                              books#show
-                                  DELETE /books/:id(.:format)                                                                              books#destroy
-                       publishers GET    /publishers(.:format)                                                                             publishers#index
-                                  POST   /publishers(.:format)                                                                             publishers#create
-                    new_publisher GET    /publishers/new(.:format)                                                                         publishers#new
-                   edit_publisher GET    /publishers/:id/edit(.:format)                                                                    publishers#edit
-                        publisher GET    /publishers/:id(.:format)                                                                         publishers#show
-                                  PATCH  /publishers/:id(.:format)                                                                         publishers#update
-                                  PUT    /publishers/:id(.:format)                                                                         publishers#update
-                                  DELETE /publishers/:id(.:format)                                                                         publishers#destroy
+Prefix Verb   URI Pattern            Controller#Action
+GET    /books/:id(.:format)          books#show
+DELETE /books/:id(.:format)          books#destroy
+                       publishers GET    /publishers(.:format)         publishers#index
+POST   /publishers(.:format)         publishers#create
+                    new_publisher GET    /publishers/new(.:format)     publishers#new
+                   edit_publisher GET    /publishers/:id/edit(.:format)publishers#edit
+                        publisher GET    /publishers/:id(.:format)     publishers#show
+PATCH  /publishers/:id(.:format)     publishers#update
+PUT    /publishers/:id(.:format)     publishers#update
+DELETE /publishers/:id(.:format)     publishers#destroy
+```
+
+### ルーティングの拡張
+
+複雑なルーティングの設定例。  
+階層構造、単一リソース、複数リソースへのエンドポイントの追加。
+
+config/routes.rb
+```rb
+Rails.application.routes.draw do
+  get "/books/:id" => "books#show"
+  delete "/books/:id" => "books#destroy"
+
+  # publishers エンドポイントの追加
+  resources :publishers do
+
+    # publishers/:id/ 配下にbooksエンドポイントを追加する
+    resources :books
+
+    # member(単一リソース)に publishers/:id/detail を追加する
+    member do
+      get 'detail'
+    end
+
+    # collection(複数リソース)に publishers/search を追加する
+    collection do
+      get 'search'
+    end
+
+  end
+end
+```
+
+### 単一リソースへのルーティング
+
+resource（単数系）ヘルパーメソッド。  
+アプリケーション上で1つのみ存在するリソースに対しRESTのルーティングをしたい場合。
+
+例：ログインユーザーのプロファイルを参照するエンドポイント。
+
+```sh
+% rails g model User name:string password:string email:string
+% rails g controller Profiles show edit update
+% rails db:migrate
+```
+
+config/routes.rb
+```rb
+Rails.application.routes.draw do
+  略
+  resource :profile
+end
+```
+
+```shell
+% rails routes
+略
+new_profile GET    /profile/new(.:format)              profiles#new
+edit_profile GET    /profile/edit(.:format)            profiles#edit
+     profile GET    /profile(.:format)                 profiles#show
+             PATCH  /profile(.:format)                 profiles#update
+             PUT    /profile(.:format)                 profiles#update
+             DELETE /profile(.:format)                 profiles#destroy
+             POST   /profile(.:format)                 profiles#create
+略
+```
+
+**resources**による指定は一覧表示のindexが追加されていたが、**resource**による指定では追加されない。  
+また、ログインユーザーのプロファイルは必ず一意であるため **/profile/:id** など固有リソースを絞り込む必要がない。  
+
+### :onlyによるアクションの指定
+
+「表示と更新のみのアクションにしたい」といった場面で使える。  
+resources, resourceどちらでも指定可能。
+
+config/routes.rb
+```rb
+Rails.application.routes.draw do
+  略
+  resource :profile, only: %i{show edit update}
+end
+```
+
+```shell
+% bin/rails routes | grep profile
+edit_profile GET   /profile/edit(.:format)            profiles#edit
+     profile GET   /profile(.:format)                 profiles#show
+             PATCH /profile(.:format)                 profiles#update
+             PUT   /profile(.:format)                 profiles#update
+```
+
+## 例外処理
+
+ユーザーに通知する例外処理はコントローラーが担当する。  
+
+### 例外とステータスコードの紐付け
+
+例外時に500ステータスコードを返すコントローラーの例。
+```rb
+class FooController < ApplicationController
+  def index
+    raise ArgumentError, 'some error.'
+  end
+end
+```
+
+代表的なApplicationController（コントローラーの基底クラス）に定義されている動作。
+|ステータスコード|英語名|代表的な例外の種類|
+|-----|----|-----|
+|400|Bad Request|ActionController::BadRequest|
+|404|Not Found|ActiveRecord::RecordNotFound, ActionController::RoutingError|
+|405|Method Not Allowed|ActionController::MethodNotAllowed|
+|422|Unprocessable Entity|ActiveRecord::RecordInvalidなど|
+|500|Internal Server Error|DB接続障害など多くの例外|
+
+### アプリケーション全体の振る舞いを定義する
+
+Railsのコントローラーが特別扱いしている、前項までの例外とは別に、特定の例外に対する挙動を指定したい場合。  
+rescue_fromというクラスメソッドを使う。
+
+```rb
+# コントローラーの基底クラス。
+class ApplicationController < ActionController::Base
+  # 例外LoginFailedが発生したらlogin_failedで処理する。
+  rescue_from LoginFailed, with: :login_failed
+
+  def login_failed
+    render template: "shared/login_failed", status: 401
+  end
+end
+
+# ログイン失敗を表す例外クラス。
+class LoginFailed < StandardError
+end
+```
+
+各アクションで例外をraiseすれば、共通のlogin_failedの処理へ移譲できる。
+```rb
+class LoginController < ApplicationController
+  def create
+    @user = User.where(name: parames[:name], password: params[:password]).find
+
+    # リクエストパラメーターのnameとpasswordに一致するユーザーが存在しなければ例外をraiseする。
+    raise LoginFailed unless @user
+  end
+end
+```
+
+以下のような用途で使える。
+- 認証（ユーザーのログイン失敗によるアクセス制御）
+- 認可（ユーザーの権限が不足している事によるアクセス制御）
+
+### 不正なリクエストパラメーターを制限する
+
+モデルの値を設定する時に、Rubyの**ハッシュを使って属性を一括設定する機能（MasAssignment）**の脆弱性を突いた攻撃への対策として`StrongParameters`という機能がある。  
+MassAssignmentで利用しても良いhashのキーを許可リストとして定義することで、想定していないパラメーターを利用しないようにできる。  
+
+例：mass assignmentを使った値の設定と更新
+```rb
+% rails c
+irb(main):001> attr = {name: "Book1", price: 100, publisher_id: 1}
+irb(main):002> book = Book.new
+irb(main):003> book.update(attr)
+```
+
+同じことをコントローラーで記載した例。
+```rb
+class ProfilesController < ApplicationController
+  def update
+    # リクエストパラメーターをそのまま使って更新する例
+    user = current_user
+    user.update(params[:user])
+  end
+end
+```
+
+例えば攻撃者が**admin=true**というパラメーターをリクエストに加えて送信してきた場合に、そのまま管理権限を更新してしまう。  
+これを、StrongParametersを使って**アプリケーションが想定していないパラメーターを利用しないように制限する**。
+
+```rb
+class ProfilesController < ApplicationController
+  def update
+    user = current_user
+    user.update(user_params)
+  end
+
+  private
+
+  # リクエストパラメーターを信用せず、明示的に許可したキーのみ使う。
+  def user_params
+    params.require(:user).permit(:name, :email)
+  end
+end
+```
+
+リクエストに以下の制限をつけることができる。
+- userというキーが必要
+- userにはname,emailというキーのみ受け付ける
+
+#### リクエストパラメーターの制限を動的にする
+
+例：管理者権限であるユーザーは自分のadminを変更できる(=リクエストにadminを含めて送る必要がある)、といった要件がある場合
+
+```rb
+class ProfilesController < ApplicationController
+  略
+
+  private
+
+  def user_params
+    if current_user.admin?
+      params.require(:user).permit(:name, :email, :admin)
+    else
+      params.require(:user).permit(:name, :email)
+    end
+  end
+end
 ```
