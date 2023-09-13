@@ -836,3 +836,20 @@ end
 ```shell
 % rails g controller books
 ```
+
+app/controllers/books_controller.rb
+```rb
+class BooksController < ApplicationController
+  def show
+    # paramsでリクエストパラメーターにアクセスする
+    @id = params[:id]
+    @book = Book.find(@id)
+    
+    # フォーマットに対応するレスポンスを定義する
+    respond_to do |format|
+      format.html
+      format.json
+    end
+  end
+end
+```
