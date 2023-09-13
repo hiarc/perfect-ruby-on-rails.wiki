@@ -910,3 +910,21 @@ end
 
 `around_action`フックは**before相当の処理の後にyieldを使ってアクション側に処理を戻す**必要がある。
 
+参考 yieldとは：https://qiita.com/taraka/items/487e1f00e91e94de1b13
+
+```rb
+class BooksController < ApplicationController
+  protect_from_forgery except: [:destroy]
+  before_action :set_book, only: [:show, :destroy]
+  around_action :action_logger, obly: [:destroy]
+
+  略
+
+  def action_logger
+    logger.info "around_before"
+    yield
+    logger.info "around_after"
+  end
+end
+
+```
