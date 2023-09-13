@@ -849,7 +849,7 @@ class BooksController < ApplicationController
     # paramsでリクエストパラメーターにアクセスする
     @id = params[:id]
     @book = Book.find(@id)
-    
+
     # フォーマットに対応するレスポンスを定義する
     respond_to do |format|
       format.html
@@ -859,7 +859,7 @@ class BooksController < ApplicationController
 
   def destroy
     @book = Book.find(params[:id])
-    @book.destory
+    @book.destroy
     respond_to do |format|
       format.html { redirect_to "/" }
       format.json { head :no_content }
@@ -867,3 +867,46 @@ class BooksController < ApplicationController
   end
 end
 ```
+
+以下のように、共通処理を切り出してフックとすることができる。  
+各アクション実行前にset_bookメソッドを呼び出す。
+
+```rb
+class BooksController < ApplicationController
+  protect_from_forgery except: [:destroy]
+  before_action :set_book, only: [:show, :destroy]
+  
+  def show
+    respond_to do |format|
+      format.html
+      format.json
+    end
+  end
+
+  def destroy
+    @book.destroy
+    respond_to do |format|
+      format.html { redirect_to "/" }
+      format.json { head :no_content }
+    end
+  end
+
+  private
+
+  def set_book
+    @book = Book.find(param[:id])
+  end
+end
+
+```
+
+以下のフックが存在する。
+
+|フック名|タイミング|
+|----|----|
+|before_action|Action実行前|
+|after_action|Action実行後|
+|around_action|Actionの前後|
+
+`around_action`フックは**before相当の処理の後にyieldを使ってアクション側に処理を戻す**必要がある。
+
