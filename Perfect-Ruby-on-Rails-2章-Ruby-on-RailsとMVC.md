@@ -868,6 +868,8 @@ class BooksController < ApplicationController
 end
 ```
 
+### コントローラーとフック
+
 以下のように、共通処理を切り出してフックとすることができる。  
 各アクション実行前にset_bookメソッドを呼び出す。
 
@@ -927,4 +929,33 @@ class BooksController < ApplicationController
   end
 end
 
+```
+
+### フックのスキップ
+
+フックをスキップするためのクラスメソッドが用意されている。  
+継承したクラスにおいて、親クラスで定義したフックを適用したくないアクションがある場合などに使う。
+
+|クラスメソッド名|スキップするフック|
+|----|----|
+|skip_before_action|Action実行前のフックをスキップする|
+|skip_after_action|Action実行後のフックをスキップする|
+|skip_around_action|Actionの前後のフックをスキップする|
+
+親クラス
+```rb
+class ApplicationController < ActionController::Base
+  # Action実行前にログインを要求する
+  before_action :require_login
+  def require_login
+    # ログインとリダイレクト処理
+  end
+end
+```
+
+子クラス
+```rb
+class LoginController < ApplicationController
+  skip_before_action :require_login, only: [:new, :create]
+end
 ```
