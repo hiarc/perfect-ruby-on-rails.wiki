@@ -816,3 +816,23 @@ irb(main):011> Book.not_now_on_sale
 
 ActiveRecord::Enumより以前からあり、より高機能なEnumを提供するgem。  
 https://github.com/brainspec/enumerize
+
+## コントローラー
+
+### ルーティングの設定
+
+**GETメソッド**で`/books/:id`というパターンにマッチするパスへアクセスした時に、Booksコントローラーのshowアクションを実行する。
+
+config/routes.rb
+```rb
+Rails.application.routes.draw do
+  get "/books/:id" => "books#show"
+end
+
+```
+
+### コントローラーの作成
+
+```shell
+% rails g controller books
+```
