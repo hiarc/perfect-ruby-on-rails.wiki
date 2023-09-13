@@ -821,12 +821,14 @@ https://github.com/brainspec/enumerize
 
 ### ルーティングの設定
 
-**GETメソッド**で`/books/:id`というパターンにマッチするパスへアクセスした時に、Booksコントローラーのshowアクションを実行する。
+**GETメソッド**で`/books/:id`というパターンにマッチするパスへアクセスした時に、Booksコントローラーのshowアクションを実行する。  
+同様にDELETEメソッドでdestroyアクションを実行する。
 
 config/routes.rb
 ```rb
 Rails.application.routes.draw do
   get "/books/:id" => "books#show"
+  delete "/books/:id" => "books#destroy"
 end
 
 ```
@@ -840,6 +842,9 @@ end
 app/controllers/books_controller.rb
 ```rb
 class BooksController < ApplicationController
+  # 検証しやすくするため、CRLF対策を無効にする
+  protect_from_forgery except: [:destroy]
+
   def show
     # paramsでリクエストパラメーターにアクセスする
     @id = params[:id]
@@ -849,6 +854,15 @@ class BooksController < ApplicationController
     respond_to do |format|
       format.html
       format.json
+    end
+  end
+
+  def destroy
+    @book = Book.find(params[:id])
+    @book.destory
+    respond_to do |format|
+      format.html { redirect_to "/" }
+      format.json { head :no_content }
     end
   end
 end
